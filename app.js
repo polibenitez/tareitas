@@ -125,6 +125,7 @@ let currentUserId = null;
 let selectedUserId = null;
 let activeCategory = 'Todas';
 let activePeriod = 'week'; // 'week' | 'month'
+let lastCompletionId = null; // para poder deshacer el último "Añadir" (toque accidental)
 
 async function initState() {
   const remote = await fetchRemote();
@@ -273,10 +274,22 @@ function renderAll() {
   document.getElementById('current-user-badge').className = `user-badge ${u.id}`;
   document.getElementById('hero-greeting').textContent = `Hola, ${u.name} ${u.emoji} 👋`;
   document.getElementById('hero-points').textContent = totalPoints(u.id);
+  renderLastAdded();
   renderChips();
   renderTaskList();
   renderStats();
   renderCatalog();
+}
+
+function renderLastAdded() {
+  const bar = document.getElementById('last-added');
+  if (!bar) return;
+  const completion = lastCompletionId && state.completions.find(c => c.id === lastCompletionId);
+  if (!completion) { bar.hidden = true; return; }
+  const task = state.tasks.find(t => t.id === completion.taskId);
+  const name = task ? task.name : '(tarea eliminada)';
+  document.getElementById('last-added-text').textContent = `Última añadida: «${name}» (+${completion.points} pts)`;
+  bar.hidden = false;
 }
 
 function renderChips() {
@@ -370,8 +383,10 @@ function renderStats() {
       <span><strong>${esc(u.name)}</strong> · ${esc(name)}</span>
       <span>${fmtDateTime(r.date)}</span>
       <span class="points">+${r.points}</span>
+      <button type="button" class="detail-delete-btn" data-delete-completion="${r.id}" aria-label="Borrar esta tarea registrada" title="Borrar">🗑</button>
     </div>`;
   }).join('');
+  document.querySelectorAll('[data-delete-completion]').forEach(btn => btn.addEventListener('click', () => deleteCompletion(btn.dataset.deleteCompletion)));
   document.getElementById('stats-empty').hidden = allRows.length > 0;
 }
 
@@ -386,16 +401,36 @@ function renderCatalog() {
 function addCompletion(taskId) {
   const task = state.tasks.find(t => t.id === taskId);
   if (!task || !currentUserId) return;
-  state.completions.push({
+  const completion = {
     id: uid(),
     taskId: task.id,
     userId: currentUserId,
     date: new Date().toISOString(),
     points: task.points,
-  });
+  };
+  state.completions.push(completion);
+  lastCompletionId = completion.id;
   persist();
   renderAll();
   toast(`✅ ${currentUserId === 'poli' ? 'Poli' : 'Julita'} hizo «${task.name}» (+${task.points} pts)`);
+}
+
+function undoLastCompletion() {
+  if (!lastCompletionId) return;
+  state.completions = state.completions.filter(c => c.id !== lastCompletionId);
+  lastCompletionId = null;
+  persist();
+  renderAll();
+  toast('↩ Última tarea deshecha');
+}
+
+function deleteCompletion(id) {
+  if (!confirm('¿Borrar esta tarea registrada? Se quitarán sus puntos de las estadísticas.')) return;
+  state.completions = state.completions.filter(c => c.id !== id);
+  if (lastCompletionId === id) lastCompletionId = null;
+  persist();
+  renderAll();
+  toast('🗑 Tarea registrada borrada');
 }
 
 function deleteTask(id) {
@@ -515,8 +550,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('points-preview').textContent = ev.target.value;
   });
 
+  // Deshacer última tarea añadida
+  document.getElementById('undo-btn').addEventListener('click', undoLastCompletion);
+
   // Sesión
-  document.getElementById('logout-btn').addEventListener('click', () => { setSession(null); currentUserId = null; showLogin(); });
+  document.getElementById('logout-btn').addEventListener('click', () => { setSession(null); currentUserId = null; lastCompletionId = null; showLogin(); });
 
   // Cambiar PIN
   const modal = document.getElementById('settings-modal');

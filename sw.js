@@ -1,5 +1,5 @@
 // Service worker mínimo: cachea el cascarón de la app para usarla sin conexión.
-const CACHE = 'tareitas-v1';
+const CACHE = 'tareitas-v2';
 const ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest'];
 
 self.addEventListener('install', event => {
