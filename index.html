@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f97316">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tareitas">
+<title>Tareitas — Tareas en casa</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app" class="app-shell">
+
+  <!-- ===== LOGIN ===== -->
+  <section id="login-screen" class="login-screen" hidden>
+    <div class="login-card">
+      <div class="login-logo">🏠</div>
+      <h1>Tareitas</h1>
+      <p class="login-sub">¿Quién va a jugar hoy?</p>
+
+      <div class="user-picker" role="radiogroup" aria-label="Elige usuario">
+        <button type="button" class="user-card" data-user="poli" aria-pressed="false">
+          <span class="user-emoji">🦸</span>
+          <span class="user-name">Poli</span>
+        </button>
+        <button type="button" class="user-card" data-user="julita" aria-pressed="false">
+          <span class="user-emoji">🌸</span>
+          <span class="user-name">Julita</span>
+        </button>
+      </div>
+
+      <form id="pin-form" autocomplete="off">
+        <label for="pin-input">Introduce tu PIN (4 dígitos)</label>
+        <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+               placeholder="••••" autocomplete="current-password" required>
+        <p id="pin-error" class="error" role="alert" hidden>PIN incorrecto. Inténtalo de nuevo.</p>
+        <button type="submit" class="primary-btn" disabled>Entrar</button>
+      </form>
+
+      <p class="hint">PIN por defecto: Poli <strong>1234</strong> · Julita <strong>5678</strong>. Cambiadlo desde el menú ⚙️.</p>
+      <p class="hint small">Los datos se guardan en este dispositivo. Con el servidor compartido (ver README) se sincronizan entre móviles.</p>
+    </div>
+  </section>
+
+  <!-- ===== APP ===== -->
+  <div id="main-app" hidden>
+    <header class="topbar">
+      <div class="brand">🏠 <strong>Tareitas</strong></div>
+      <div class="session">
+        <span id="current-user-badge" class="user-badge"></span>
+        <button id="settings-btn" class="icon-btn" aria-label="Ajustes y cambiar PIN">⚙️</button>
+        <button id="logout-btn" class="icon-btn" aria-label="Cambiar de usuario">↪</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- HERO / resumen rápido -->
+      <section class="hero">
+        <p id="hero-greeting" class="hero-greeting"></p>
+        <p class="hero-points"><span id="hero-points">0</span> puntos acumulados</p>
+        <p class="hero-lead">Busca una tarea, dale a <strong>Añadir</strong> y suma puntos. ¡Las más lentas y aburridas dan más!</p>
+      </section>
+
+      <!-- ===== TAB: HACER ===== -->
+      <section id="tab-hacer" class="tab-panel">
+        <div class="search-wrap">
+          <input id="search-input" type="search" inputmode="search" placeholder="Buscar tarea… (ej. planchar)" aria-label="Buscar tarea">
+        </div>
+        <div id="category-chips" class="chips" aria-label="Filtrar por categoría"></div>
+        <div id="task-list" class="task-list"></div>
+        <p id="empty-state" class="empty" hidden>No se han encontrado tareas. Prueba con otra palabra o crea una nueva en la pestaña Catálogo.</p>
+      </section>
+
+      <!-- ===== TAB: ESTADÍSTICAS ===== -->
+      <section id="tab-stats" class="tab-panel" hidden>
+        <div class="period-toggle" role="tablist" aria-label="Periodo">
+          <button id="period-week" class="toggle-btn active" role="tab">Última semana</button>
+          <button id="period-month" class="toggle-btn" role="tab">Último mes</button>
+        </div>
+        <div id="leaderboard" class="leaderboard"></div>
+        <div id="user-stats" class="stats-grid"></div>
+        <h2>Comparativa por día / semana</h2>
+        <div id="chart" class="chart"></div>
+        <h2>Detalle</h2>
+        <div id="detail-list" class="detail-list"></div>
+        <p id="stats-empty" class="empty" hidden>Aún no hay tareas en este periodo. ¡A por ellas! 🎯</p>
+      </section>
+
+      <!-- ===== TAB: CATÁLOGO ===== -->
+      <section id="tab-catalog" class="tab-panel" hidden>
+        <h2>Catálogo de tareas</h2>
+        <p class="muted">Entre los dos podéis añadir todas las tareas de casa y darle a cada una su puntuación. Las más lentas o aburridas, más puntos.</p>
+
+        <form id="task-form" class="task-form">
+          <label for="new-name">Nombre de la tarea</label>
+          <input id="new-name" type="text" placeholder="Ej. Limpiar el horno" maxlength="60" required>
+
+          <label for="new-category">Categoría</label>
+          <select id="new-category">
+            <option>Cocina</option>
+            <option>Limpieza</option>
+            <option>Ropa</option>
+            <option>Hogar</option>
+            <option>Mascotas</option>
+            <option>Otra</option>
+          </select>
+
+          <label for="new-points">Puntos: <strong id="points-preview">10</strong></label>
+          <input id="new-points" type="range" min="1" max="30" step="1" value="10">
+          <div class="points-scale"><span>1 · fácil y rápida</span><span>30 · ¡coñazo total!</span></div>
+
+          <label for="new-desc">Descripción (opcional)</label>
+          <input id="new-desc" type="text" placeholder="Detalle… ej. con agua caliente y estropajo" maxlength="120">
+
+          <button type="submit" class="primary-btn" id="task-submit-btn">Guardar tarea</button>
+          <button type="button" id="task-cancel-edit" class="ghost-btn" hidden>Cancelar edición</button>
+        </form>
+
+        <div id="catalog-list" class="task-list"></div>
+      </section>
+    </main>
+
+    <!-- ===== BOTTOM NAV ===== -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button class="nav-btn active" data-tab="hacer">✅<span>Hacer</span></button>
+      <button class="nav-btn" data-tab="stats">📊<span>Estadísticas</span></button>
+      <button class="nav-btn" data-tab="catalog">➕<span>Catálogo</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== SETTINGS MODAL ===== -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h2 id="settings-title">Cambiar PIN</h2>
+      <form id="pin-change-form">
+        <label for="old-pin">PIN actual</label>
+        <input id="old-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" required>
+        <label for="new-pin">Nuevo PIN (4 dígitos)</label>
+        <input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required>
+        <p id="pin-change-error" class="error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" id="settings-cancel" class="ghost-btn">Cancelar</button>
+          <button type="submit" class="primary-btn">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

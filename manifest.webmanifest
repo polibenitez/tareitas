@@ -1,0 +1,14 @@
+{
+  "name": "Tareitas — Tareas en casa",
+  "short_name": "Tareitas",
+  "description": "Poli y Julita: busca una tarea, añádela y suma puntos. Las más lentas y aburridas dan más.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#f97316",
+  "background_color": "#fff7ed",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
